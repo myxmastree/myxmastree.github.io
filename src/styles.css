@@ -765,6 +765,20 @@ h1, h2, h3, h4, p { margin: 0; }
 .modal p { text-align: center; }
 .modal-x { position: absolute; top: 12px; right: 12px; }
 
+.share-card-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 2px 0;
+}
+.share-card-img {
+  width: 168px;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
 .link-box {
   display: flex;
   align-items: center;

@@ -205,7 +205,7 @@ export default function Scene({ config, gifts = [], onItemTap, highlight, previe
     <Canvas
       dpr={[1, 1.75]}
       camera={{ position: [0, 3, 12], fov: 42, near: 0.1, far: 200 }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => gl.setClearColor(sc.top)}
     >
       <fog attach="fog" args={[sc.fog, 14, 45]} />

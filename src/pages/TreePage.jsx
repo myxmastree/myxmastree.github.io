@@ -477,7 +477,16 @@ export default function TreePage() {
       )}
 
       {sheet === 'share' && (
-        <ShareModal id={id} d={ownerD || getOwned()[id]?.d} name={ownerName} created={created} onClose={() => setSheet(null)} />
+        <ShareModal
+          id={id}
+          d={ownerD || getOwned()[id]?.d}
+          name={ownerName}
+          giftCount={counts.gifts}
+          letterCount={counts.letters}
+          daysLeft={Math.max(0, Math.ceil((unlockAt - now) / 86400000))}
+          created={created}
+          onClose={() => setSheet(null)}
+        />
       )}
 
       {sheet === 'sent' && (
