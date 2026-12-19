@@ -20,6 +20,14 @@ const getOpened = () => {
   }
 }
 
+const saveOpened = (set) => {
+  try {
+    localStorage.setItem(OPENED_KEY, JSON.stringify([...set]))
+  } catch {
+    /* ignore storage blocked */
+  }
+}
+
 export default function TreePage() {
   const { id } = useParams()
   const location = useLocation()
@@ -79,7 +87,7 @@ export default function TreePage() {
           setOpened((prev) => {
             const next = new Set(prev)
             serverOpened.forEach((gid) => next.add(gid))
-            localStorage.setItem(OPENED_KEY, JSON.stringify([...next]))
+            saveOpened(next)
             return next
           })
         }
@@ -190,7 +198,7 @@ export default function TreePage() {
                   changed = true
                 }
               })
-              if (changed) localStorage.setItem(OPENED_KEY, JSON.stringify([...next]))
+              if (changed) saveOpened(next)
               return changed ? next : prev
             })
           }
@@ -265,7 +273,7 @@ export default function TreePage() {
     setOpened((prev) => {
       const next = new Set(prev)
       next.add(gid)
-      localStorage.setItem(OPENED_KEY, JSON.stringify([...next]))
+      saveOpened(next)
       return next
     })
     setGifts((gs) => gs.map((g) => (g.id === gid ? { ...g, opened: true } : g)))

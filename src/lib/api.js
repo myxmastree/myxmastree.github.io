@@ -160,14 +160,22 @@ export function getOwned() {
   }
 }
 export function saveOwned(id, d, name) {
-  const all = getOwned()
-  all[id] = { d, name, at: all[id]?.at || Date.now() }
-  localStorage.setItem(OWN_KEY, JSON.stringify(all))
+  try {
+    const all = getOwned()
+    all[id] = { d, name, at: all[id]?.at || Date.now() }
+    localStorage.setItem(OWN_KEY, JSON.stringify(all))
+  } catch {
+    /* ignore storage blocked */
+  }
 }
 export function forgetOwned(id) {
-  const all = getOwned()
-  delete all[id]
-  localStorage.setItem(OWN_KEY, JSON.stringify(all))
+  try {
+    const all = getOwned()
+    delete all[id]
+    localStorage.setItem(OWN_KEY, JSON.stringify(all))
+  } catch {
+    /* ignore storage blocked */
+  }
 }
 
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')

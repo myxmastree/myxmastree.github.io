@@ -1,11 +1,12 @@
-import { useMemo, useRef, useEffect, Suspense } from 'react'
+import { useMemo, useRef, useEffect, useState, Suspense } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import Tree from './Tree'
 import GiftBox from './GiftBox'
 import { FallingGift, HangingLetter, LetterPreview } from './Gifts'
-import { SCENES } from '../lib/options'
+import { SceneBoundary } from '../components/ErrorBoundary'
+import { SCENES, TREE_COLORS } from '../lib/options'
 import { snowTexture } from './textures'
 import { mulberry32 } from './geometry'
 
@@ -220,22 +221,66 @@ function PreviewFollower({ children }) {
   )
 }
 
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas')
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')))
+  } catch {
+    return false
+  }
+}
+
+function FallbackScene({ config }) {
+  const sc = SCENES[config.scene] || SCENES.night
+  const tc = TREE_COLORS[config.treeColor] || TREE_COLORS.classic
+  return (
+    <div
+      className="fallback-scene"
+      style={{ background: `linear-gradient(180deg, ${sc.top}, ${sc.bottom} 72%, ${sc.ground} 100%)` }}
+    >
+      <svg viewBox="0 0 220 300" className="fallback-tree" aria-hidden="true">
+        <polygon points="110,18 117,36 136,36 121,47 127,65 110,54 93,65 99,47 84,36 103,36" fill="#ffd23f" />
+        <polygon points="110,56 76,112 144,112" fill={tc.tiers[4]} />
+        <polygon points="110,92 60,162 160,162" fill={tc.tiers[2]} />
+        <polygon points="110,136 42,226 178,226" fill={tc.tiers[0]} />
+        <rect x="96" y="226" width="28" height="38" rx="4" fill={tc.trunk} />
+      </svg>
+    </div>
+  )
+}
+
 /**
  * The whole 3D world.
  * props: config, gifts [{id, kind, look, delay}], onItemTap, highlight,
  *        preview {kind, look} | null, autoRotate
  */
 export default function Scene({ config, gifts = [], onItemTap, highlight, preview, autoRotate = true }) {
+  const [webglOk, setWebglOk] = useState(hasWebGL)
   const sc = SCENES[config.scene]
   const boxes = gifts.filter((g) => g.kind === 'gift')
   const letters = gifts.filter((g) => g.kind === 'letter')
+  const fallback = <FallbackScene config={config} />
+
+  if (!webglOk) return fallback
+
   return (
-    <Canvas
-      dpr={[1, 1.75]}
-      camera={{ position: [0, 3, 12], fov: 42, near: 0.1, far: 200 }}
-      gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
-      onCreated={({ gl }) => gl.setClearColor(sc.top)}
-    >
+    <SceneBoundary fallback={fallback}>
+      <Canvas
+        dpr={[1, 1.5]}
+        camera={{ position: [0, 3, 12], fov: 42, near: 0.1, far: 200 }}
+        gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: 'default' }}
+        onCreated={({ gl }) => {
+          gl.setClearColor(sc.top)
+          gl.domElement.addEventListener(
+            'webglcontextlost',
+            (e) => {
+              e.preventDefault()
+              setWebglOk(false)
+            },
+            false
+          )
+        }}
+      >
       <fog attach="fog" args={[sc.fog, 14, 45]} />
       <Sky top={sc.top} bottom={sc.bottom} />
       {sc.stars && <Stars radius={35} depth={15} count={1400} factor={3} saturation={0} fade speed={0.6} />}
@@ -286,6 +331,7 @@ export default function Scene({ config, gifts = [], onItemTap, highlight, previe
         target={[0, 2.05, 0]}
       />
       <CameraRig focus={!!preview} autoRotate={autoRotate} />
-    </Canvas>
+      </Canvas>
+    </SceneBoundary>
   )
 }

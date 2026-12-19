@@ -31,7 +31,13 @@ export default function GiftWizard({ kind, ownerName, onPreview, onSend, onClose
   const [step, setStep] = useState(0)
   const [look, setLook] = useState(() => (isLetter ? { ...DEFAULT_LETTER } : { ...DEFAULT_GIFT }))
   const [items, setItems] = useState([])
-  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) || '')
+  const [name, setName] = useState(() => {
+    try {
+      return localStorage.getItem(NAME_KEY) || ''
+    } catch {
+      return ''
+    }
+  })
   const [anonymous, setAnonymous] = useState(false)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,7 +59,13 @@ export default function GiftWizard({ kind, ownerName, onPreview, onSend, onClose
     setBusy(true)
     setError('')
     try {
-      if (!anonymous && name.trim()) localStorage.setItem(NAME_KEY, name.trim())
+      if (!anonymous && name.trim()) {
+        try {
+          localStorage.setItem(NAME_KEY, name.trim())
+        } catch {
+          /* ignore */
+        }
+      }
       await onSend(look, {
         name: anonymous ? '' : name.trim().slice(0, 40),
         anonymous,
