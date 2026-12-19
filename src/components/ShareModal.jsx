@@ -60,15 +60,24 @@ export default function ShareModal({ id, d, name, created, onClose }) {
       {secret && (
         <div className={'secret-box' + (created ? ' pulse' : '')}>
           <h4>
-            <IconLock size={14} /> Secret owner link
+            <IconLock size={14} /> Your private link (for Dec 25)
           </h4>
           <p>
-            This is the <b>only</b> key that can open your gifts on Dec 25. It's saved on this device, but save a backup
-            somewhere safe and <b>don't share it</b>.
+            This is the <b>only</b> key that can open your gifts on Dec 25. Save it for yourself and <b>don't share it with friends</b>.
           </p>
-          <button type="button" className="btn subtle-fill" onClick={() => copy('secret', secret)}>
-            {copied === 'secret' ? <><IconCheck size={15} /> Copied! Keep it safe</> : <><IconCopy size={15} /> Copy secret link</>}
-          </button>
+          <div className="row">
+            <a
+              className="btn whatsapp grow"
+              href={`https://wa.me/?text=${encodeURIComponent(`My Christmas Tree private link (open on Dec 25 to read my gifts - do not share):\n${secret}`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Save to WhatsApp
+            </a>
+            <button type="button" className="btn subtle-fill grow" onClick={() => copy('secret', secret)}>
+              {copied === 'secret' ? <><IconCheck size={15} /> Copied!</> : <><IconCopy size={15} /> Copy</>}
+            </button>
+          </div>
         </div>
       )}
     </Modal>

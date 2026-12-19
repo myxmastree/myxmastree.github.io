@@ -6,7 +6,7 @@ import Reveal from '../components/Reveal'
 import ShareModal from '../components/ShareModal'
 import TreeEditor from '../components/TreeEditor'
 import { Countdown, Sheet, Toast, useNow, splitTime } from '../components/ui'
-import { IconEdit, IconGift, IconList, IconMail, IconMenu, IconPlus, IconShare, IconTree } from '../components/Icons'
+import { IconEdit, IconGift, IconList, IconLock, IconMail, IconMenu, IconPlus, IconShare, IconTree } from '../components/Icons'
 import { api, broadcastTree, getOwned, saveOwned, subscribeTree, isDemo } from '../lib/api'
 import { decryptWith, encryptFor, ownerToken, verifyOwnerKey, hasCrypto } from '../lib/crypto'
 import { normalizeConfig, normalizeLook } from '../lib/options'
@@ -42,6 +42,9 @@ export default function TreePage() {
   const [editBusy, setEditBusy] = useState(false)
   const [editError, setEditError] = useState('')
   const [listFilter, setListFilter] = useState('all')
+  const [keyInput, setKeyInput] = useState('')
+  const [keyError, setKeyError] = useState('')
+  const [keyBusy, setKeyBusy] = useState(false)
   const hlTimer = useRef()
   const knownIds = useRef(new Set())
 
@@ -223,6 +226,12 @@ export default function TreePage() {
     (g) => {
       flash(g.id)
       if (!isOwner) {
+        if (unlocked) {
+          setKeyInput('')
+          setKeyError('')
+          setSheet('ownerHelp')
+          return
+        }
         setToast(g.kind === 'letter' ? `Sealed. Only ${ownerName} can read this.` : `Locked. Only ${ownerName} can open this on Dec 25.`)
         return
       }
@@ -348,6 +357,28 @@ export default function TreePage() {
     const next = sceneGifts.find((g) => !g.opened && g.id !== reveal?.id)
     if (next) setReveal(next)
     else setReveal(null)
+  }
+
+  async function unlockWithSecret() {
+    const raw = keyInput.trim()
+    if (!raw || !tree) return
+    const extracted = (raw.match(/k=([\w-]+)/) || [])[1] || raw
+    setKeyBusy(true)
+    setKeyError('')
+    try {
+      const ok = await verifyOwnerKey(extracted, tree.public_key)
+      if (ok) {
+        setOwnerD(extracted)
+        saveOwned(id, extracted, tree.name)
+        setSheet(null)
+        setToast('Unlocked! Tap any gift or letter to open.')
+      } else {
+        setKeyError('That secret link does not match this tree.')
+      }
+    } catch {
+      setKeyError('Could not verify that link. Please try again.')
+    }
+    setKeyBusy(false)
   }
 
   return (
@@ -575,6 +606,45 @@ export default function TreePage() {
                 </ul>
               )}
             </Sheet>
+          </div>
+        </div>
+      )}
+
+      {sheet === 'ownerHelp' && (
+        <div className="modal-back" onClick={() => setSheet(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon">
+              <IconLock size={20} />
+            </div>
+            <h2>Only {ownerName} can open this</h2>
+            <p className="muted">
+              If this is your tree, open it using your private secret link (or open it in the same browser where you created it).
+            </p>
+            <label className="field">
+              <span>Paste your secret link</span>
+              <input
+                value={keyInput}
+                placeholder="https://myxmastree.github.io/t/..."
+                onChange={(e) => {
+                  setKeyInput(e.target.value)
+                  setKeyError('')
+                }}
+              />
+            </label>
+            {keyError && <div className="error">{keyError}</div>}
+            <div className="row">
+              <button type="button" className="btn ghost grow" onClick={() => setSheet(null)}>
+                Close
+              </button>
+              <button
+                type="button"
+                className="btn primary grow"
+                disabled={!keyInput.trim() || keyBusy}
+                onClick={unlockWithSecret}
+              >
+                {keyBusy ? 'Checking…' : 'Unlock tree'}
+              </button>
+            </div>
           </div>
         </div>
       )}
