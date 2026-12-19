@@ -151,8 +151,8 @@ function Snow({ count = 700 }) {
   )
 }
 
-/** Camera framing for portrait phones vs. wide screens. */
-function CameraRig({ focus }) {
+/** Camera framing + safe pan clamping so users can inspect gifts freely without getting lost. */
+function CameraRig({ focus, autoRotate }) {
   const { camera, size, controls } = useThree()
   useEffect(() => {
     const aspect = size.width / size.height
@@ -167,6 +167,34 @@ function CameraRig({ focus }) {
       controls.update()
     } else camera.lookAt(0, 2.05, 0)
   }, [size.width, size.height, focus, controls, camera])
+
+  useFrame(() => {
+    if (!controls) return
+    const t = controls.target
+    // Keep pan target within a 5.5-unit radius around the tree and above the snow
+    const r = Math.hypot(t.x, t.z)
+    if (r > 5.5) {
+      const k = 5.5 / r
+      const dx = t.x * (k - 1)
+      const dz = t.z * (k - 1)
+      t.x += dx
+      t.z += dz
+      camera.position.x += dx
+      camera.position.z += dz
+    }
+    if (t.y < 0.25) {
+      const dy = 0.25 - t.y
+      t.y = 0.25
+      camera.position.y += dy
+    } else if (t.y > 3.8) {
+      const dy = 3.8 - t.y
+      t.y = 3.8
+      camera.position.y += dy
+    }
+    // Pause auto-rotate when zoomed in or panned away to inspect a gift
+    const dist = camera.position.distanceTo(t)
+    controls.autoRotate = !!(autoRotate && !focus && dist > 6.5 && r < 1.2)
+  })
   return null
 }
 
@@ -243,18 +271,21 @@ export default function Scene({ config, gifts = [], onItemTap, highlight, previe
 
       <OrbitControls
         makeDefault
-        enablePan={false}
+        enablePan
+        screenSpacePanning={false}
+        zoomToCursor
+        panSpeed={0.9}
         enableDamping
         dampingFactor={0.08}
-        minDistance={5}
-        maxDistance={16}
-        minPolarAngle={0.9}
-        maxPolarAngle={1.55}
+        minDistance={2.2}
+        maxDistance={18}
+        minPolarAngle={0.35}
+        maxPolarAngle={1.52}
         autoRotate={autoRotate && !preview}
         autoRotateSpeed={0.6}
         target={[0, 2.05, 0]}
       />
-      <CameraRig focus={!!preview} />
+      <CameraRig focus={!!preview} autoRotate={autoRotate} />
     </Canvas>
   )
 }
