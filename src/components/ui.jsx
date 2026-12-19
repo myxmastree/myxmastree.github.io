@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IconClose } from './Icons'
 
 export function Chips({ options, value, onChange }) {
@@ -84,14 +84,16 @@ export function Toggle({ label, value, onChange }) {
 }
 
 export function Toast({ message, onDone }) {
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
   useEffect(() => {
     if (!message) return
-    const t = setTimeout(onDone, 2600)
+    const t = setTimeout(() => doneRef.current?.(), 2600)
     return () => clearTimeout(t)
-  }, [message, onDone])
+  }, [message])
   if (!message) return null
   return (
-    <div className="toast" key={message}>
+    <div className="toast" key={message} onClick={() => doneRef.current?.()}>
       {message}
     </div>
   )
