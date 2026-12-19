@@ -11,7 +11,50 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
+function canvasHasContent(webgl) {
+  if (!webgl || webgl.width < 10 || webgl.height < 10) return false
+  try {
+    const probe = document.createElement('canvas')
+    probe.width = 16
+    probe.height = 16
+    const pctx = probe.getContext('2d')
+    pctx.drawImage(webgl, 0, 0, 16, 16)
+    const data = pctx.getImageData(0, 0, 16, 16).data
+    let bright = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 0 && data[i] + data[i + 1] + data[i + 2] > 25) bright++
+    }
+    return bright >= 12
+  } catch {
+    return true
+  }
+}
+
+async function waitForRenderedCanvas(maxWaitMs = 4500) {
+  const start = Date.now()
+  while (Date.now() - start < maxWaitMs) {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const webgl = document.querySelector('.canvas-wrap canvas') || document.querySelector('canvas')
+    if (canvasHasContent(webgl)) {
+      // Give Three.js 250ms extra so lights, ornaments & snow finish first frame
+      await new Promise((r) => setTimeout(r, 250))
+      return webgl
+    }
+    await new Promise((r) => setTimeout(r, 180))
+  }
+  return document.querySelector('.canvas-wrap canvas') || document.querySelector('canvas')
+}
+
 export async function generateShareCard({ name, giftCount = 0, letterCount = 0, daysLeft = 0, url }) {
+  if (document.fonts?.ready) {
+    try {
+      await document.fonts.ready
+    } catch {
+      /* ignore */
+    }
+  }
+  const webgl = await waitForRenderedCanvas()
+
   const W = 1080
   const H = 1920
   const canvas = document.createElement('canvas')
@@ -72,7 +115,6 @@ export async function generateShareCard({ name, giftCount = 0, letterCount = 0, 
   ctx.fill()
   ctx.restore()
 
-  const webgl = document.querySelector('.canvas-wrap canvas') || document.querySelector('canvas')
   if (webgl && webgl.width > 0 && webgl.height > 0) {
     ctx.save()
     roundRect(ctx, boxX, boxY, boxW, boxH, boxR)

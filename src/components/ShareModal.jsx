@@ -80,16 +80,21 @@ export default function ShareModal({ id, d, name, giftCount = 0, letterCount = 0
       <h2>{created ? 'Your tree is ready' : 'Share your tree'}</h2>
       <p className="muted">Share your tree card on WhatsApp Status, Instagram, or chats with your link.</p>
 
-      {card && (
-        <div className="share-card-wrap">
+      <div className="share-card-wrap">
+        {card ? (
           <img src={card.dataUrl} alt={`${name}'s tree share card`} className="share-card-img" />
-        </div>
-      )}
+        ) : (
+          <div className="share-card-loading">
+            <div className="spinner-ring" />
+            <span>Preparing card…</span>
+          </div>
+        )}
+      </div>
 
       <div className="row">
         <button type="button" className="btn primary grow" disabled={!card || sharing} onClick={shareCardWithLink}>
           <IconShare size={16} />
-          {canNativeFileShare ? 'Share card + link' : 'Save story card'}
+          {!card ? 'Preparing card…' : canNativeFileShare ? 'Share card + link' : 'Save story card'}
         </button>
         {canNativeFileShare && (
           <button type="button" className="btn ghost" onClick={downloadCard}>
