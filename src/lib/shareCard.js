@@ -144,15 +144,7 @@ export async function generateShareCard({ name, giftCount = 0, letterCount = 0, 
   ctx.restore()
 
   // Bottom editorial copy
-  const total = giftCount + letterCount
-  const line1 =
-    total === 0
-      ? 'No gifts yet.'
-      : giftCount > 0 && letterCount > 0
-      ? `${giftCount} ${giftCount === 1 ? 'gift' : 'gifts'} & ${letterCount} ${letterCount === 1 ? 'letter' : 'letters'} waiting.`
-      : giftCount > 0
-      ? `${giftCount} ${giftCount === 1 ? 'gift' : 'gifts'} under the tree.`
-      : `${letterCount} ${letterCount === 1 ? 'letter' : 'letters'} on the tree.`
+  const line1 = 'Gifts are waiting.'
 
   ctx.fillStyle = '#14161a'
   ctx.font = '600 54px "Playfair Display", Georgia, serif'
